@@ -4,12 +4,10 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
-import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -35,7 +33,7 @@ public class SystemTtsPlugin {
             boolean ok = status == TextToSpeech.SUCCESS;
             if (ok) {
                 tts.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build());
             }
@@ -91,7 +89,6 @@ public class SystemTtsPlugin {
             postJs(buildSpeakJs(callbackId, false, "Dil desteklenmiyor: " + languageTag));
             return;
         }
-        selectBestVoice(locale);
         tts.setSpeechRate(rate);
 
         final boolean[] done = { false };
@@ -118,33 +115,7 @@ public class SystemTtsPlugin {
         });
 
         String tag = callbackId;
-        tts.speak(text, TextToSpeech.QUEUE_ADD, null, tag);
-    }
-
-    private void selectBestVoice(Locale requestedLocale) {
-        if (tts == null) return;
-        Voice currentVoice = tts.getVoice();
-        Voice bestVoice = null;
-        int bestScore = Integer.MIN_VALUE;
-        Set<Voice> voices = tts.getVoices();
-        if (voices == null) return;
-
-        for (Voice candidate : voices) {
-            Locale candidateLocale = candidate.getLocale();
-            if (!candidateLocale.getLanguage().equals(requestedLocale.getLanguage())) continue;
-
-            int score = candidate.getQuality() * 1000;
-            if (candidateLocale.getCountry().equals(requestedLocale.getCountry())) score += 200;
-            if (currentVoice != null && candidate.getName().equals(currentVoice.getName())) score += 100;
-            if (!candidate.isNetworkConnectionRequired()) score += 10;
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestVoice = candidate;
-            }
-        }
-
-        if (bestVoice != null) tts.setVoice(bestVoice);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, tag);
     }
 
     private void postJs(String js) {

@@ -15,12 +15,12 @@ export default function GameTopBar({ title, current, total, onExit }: GameTopBar
           type="button"
           onClick={onExit}
           aria-label="Oyundan çık"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-blue-800 transition hover:bg-slate-100 hover:text-blue-900"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
         <p className="min-w-0 truncate text-center text-sm font-bold text-blue-800 sm:text-base">{title}</p>
-        <p className="shrink-0 text-sm font-semibold text-slate-600">{current} / {total}</p>
+        <p className="shrink-0 text-sm font-semibold text-blue-800">{current} / {total}</p>
       </div>
     </header>
   );
