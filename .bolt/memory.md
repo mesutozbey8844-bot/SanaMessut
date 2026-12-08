@@ -8,7 +8,7 @@
 - User communicates in Turkish; assistant responds in Turkish.
 - User transfers project Bolt → GitHub → new Bolt accounts; cross-account portability is a core requirement. GitHub repo: `mesutozbey8844-bot/SanaMessut`.
 - **Offline Android app goal: completed.** Capacitor + Android platform, app id `com.sanamessut.app`.
-- User consistently demands scoped changes: nothing outside requested edits may be altered or broken; never delete/reset user data.
+- User consistently demands scoped changes: nothing outside requested edits may be altered or broken; never delete/reset user data. PWA-side code must not be touched when fixing APK-only issues.
 
 ## Brand personality & voice
 
@@ -27,20 +27,21 @@
 - Login screen has a **"Bağlantıyı test et"** self-diagnosis button.
 - **Repair button** appears only when a service worker controls the page.
 - Writing games show blue/green feedback flashes that auto-fade.
-- **Game top bar (info bar):** title text, close (X) icon, and word counter are all **blue**, matching title color; button/background colors untouched (applies to all games).
-- **Native Android safe areas (top status bar / bottom nav area):** must be **blue**, matching PWA look; implemented via native edge-to-edge overlay since Android 15 defaults to white.
+- **Game top bar (info bar):** title text, close (X) icon, and word counter are all **blue**; button/background colors untouched (applies to all games).
+- **Native Android safe areas:** must be **blue**, matching PWA look; implemented via native edge-to-edge overlay (Android 15 defaults to white).
 - **Android system back-button hierarchy (implemented):** game → "Oyunlar" main menu; inside "Listeler ve Kelimeler" → parent list screen → "Oyunlar"; main screens → "Oyunlar" (no app exit); open panels close first; on "Oyunlar" home → exit app. Applies to native APK and browser/PWA.
 
 ## Decisions, constraints & rationale
 
 - Stack: **Vite + React**, Tailwind CSS, Lucide React icons, JSX, `@/` alias → `src/`. No extra UI packages (per `.bolt/prompt`).
 - **Current correct database:** Supabase project ref `pkvsbxlonyojzjofgodo` (11 lists, 27 words, user's real data). Old project DB: `ptmgthsocmcrzsvmaqyf`.
-- **Stale-connection root cause (recurred 3×):** embedded Supabase URL/key in `src/lib/supabase.ts` go stale on transfers; fix is overwriting embedded constants from `.env` and rebuilding. Same staleness hit **GitHub Actions Secrets** (old URL stored) → Actions-built APK connected to old DB. Fix: recreate `.env` with correct values, rebuild web + APKs, and user must update GitHub Secrets (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) — user has not yet confirmed doing this.
-- **GitHub Actions APK pipeline (working, preserved):** workflow `.github/workflows/android-apk.yml` — Node + Java + Android SDK setup, `npm ci`, build with Secrets-injected env, Capacitor migrate/sync, Gradle debug APK, upload as Artifact. User edits (with ChatGPT) removed `capacitor-cordova-android-plugins` from `android/settings.gradle` and `android/app/build.gradle`; these must be preserved.
-- Locally built APKs: signed `SanaMessut.apk` (~3.4 MB) + debug APK, in project root, overwrite-install; both rebuilt with correct DB, blue safe areas, and TTS fix. Play release needs user's own key (Play App Signing recommended).
+- **Stale-connection root cause (recurred 3×):** embedded Supabase URL/key in `src/lib/supabase.ts` go stale on transfers; fix is overwriting embedded constants from `.env` and rebuilding. Same staleness hit **GitHub Actions Secrets**; user must update `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` in GitHub Secrets — not yet confirmed.
+- **GitHub Actions APK pipeline (working, preserved):** workflow `.github/workflows/android-apk.yml`; user edits removing `capacitor-cordova-android-plugins` from `android/settings.gradle` and `android/app/build.gradle` must be preserved.
+- Locally built APKs: signed `SanaMessut.apk` (~3.4 MB) + debug APK, in project root, overwrite-install. Play release needs user's own key (Play App Signing recommended).
+- **TTS architecture (latest):** APK now uses the **same Web Speech API (`speechSynthesis`) path as the PWA** by default; the Android native TTS bridge remains only as fallback when Web Speech API is unavailable. This replaced the earlier native engine setup (default-quality voice, media-stream routing, speech queue).
+- **Listening game (game 12) APK lag/stall fix (latest):** caused by Android native `onDone` waits; removed for APK by unifying on the Web Speech path, including Finnish–Turkish transitions. Zero-wait settings preserved. **PWA side untouched.** New signed + debug APKs built; signed APK verified to contain the Web Speech code. Not yet device-tested by user.
 - **Speech speed persistence:** local device settings always take priority; remote used only when no local record; auto voice selection never touches speed.
-- **Voice selection:** dropdowns show all device voices unfiltered, language in parentheses; Android TTS kept as device default.
-- **Native TTS quality fix (latest):** Android side uses the speech engine's own default-quality voice for the selected language, routes audio through the media stream, and speech queue prevents overlap/fragmentation — previously native APK audio sounded robotic/electronic vs. PWA. Untested on user's device.
+- **Voice selection:** dropdowns show all device voices unfiltered, language in parentheses.
 - **Offline architecture (implemented):**
   - `public/sw.js`: caches app shell, JS/CSS, fonts, word images; **never caches Supabase data requests**.
   - `index.html`: startup script registers own SW, cleans old/foreign workers, reloads once only if a foreign worker was removed.
@@ -54,11 +55,12 @@
 
 ## Open questions & assumptions
 
-- **GitHub Secrets update not confirmed:** until user updates `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, Actions-built APKs will still hit the old DB.
-- Rebuilt APKs (correct DB, blue safe areas, blue game-bar elements, TTS fix) not yet tested on device by user: verify account/lists/progress match Bolt preview, DB connection, offline mode, TTS quality (Finnish + Turkish), back-button hierarchy, safe-area colors.
+- **Device testing pending for latest build:** APK Web Speech audio path + game 12 listening lag/stall fix unverified on user's phone (Finnish + Turkish TTS quality, responsiveness).
+- **GitHub Secrets update not confirmed:** until user updates Supabase secrets, Actions-built APKs will still hit the old DB.
+- Earlier rebuilt APK features (correct DB, blue safe areas, back-button hierarchy, offline mode) still awaiting user device verification.
 - Browser/PWA back-button change not yet live until user republishes; untested after publish.
 - Real-device offline behavior partially unverified (open with internet off, cached images visible, TTS works).
-- SW coexistence with repair button and Capacitor WebView context untested.
+- SW coexistence with repair button and Capacitor WebView context untested; Web Speech fallback path in APK untested.
 - Sync conflict handling is basic (queue + replay); multi-device conflict edge cases unconfirmed.
 - FLUX image-generation fix: end-to-end batch word adding on user's side not yet confirmed.
 - Next possible steps: device testing, Play Store publishing support (Play Console account, listing, privacy policy, user's own signing key).

@@ -111,10 +111,13 @@ export function speakWithPreferredEngine(
   text: string,
   options: SpeakOptions,
 ): Promise<void> {
+  if (isSpeechSupported()) {
+    return speak(text, options);
+  }
   if (isSystemTtsAvailable()) {
     return systemSpeak(text, LANGUAGE_TAGS[options.language], options.rate);
   }
-  return speak(text, options);
+  return Promise.resolve();
 }
 
 export function stopPreferredSpeech(): void {
